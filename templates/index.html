@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendify</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #0d0d14;
+    --ink2: #1a1a2e;
+    --ink3: #2d2d44;
+    --muted: #6b7280;
+    --paper: #f5f4f0;
+    --paper2: #eceae4;
+    --paper3: #e2e0d8;
+    --accent: #e63946;
+    --accent2: #f4a261;
+    --green: #2d6a4f;
+    --green-light: #d8f3dc;
+    --red-light: #fde8ea;
+    --yellow-light: #fff8e7;
+    --border: rgba(13,13,20,0.1);
+    --shadow: 0 4px 24px rgba(13,13,20,0.08);
+    --radius: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--ink2);
+    color: #fff;
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    border-bottom: 2px solid var(--accent);
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .logo span { color: var(--accent); }
+  .logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; display: inline-block; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.3)} }
+
+  .header-right { display: flex; align-items: center; gap: 1rem; }
+  #live-clock {
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    color: var(--paper2);
+    background: var(--ink3);
+    padding: 0.3rem 0.8rem;
+    border-radius: 6px;
+    letter-spacing: 1px;
+  }
+  #current-period-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.3rem 0.7rem;
+    border-radius: 20px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  /* ── NAV TABS ── */
+  .nav-tabs {
+    background: var(--ink2);
+    padding: 0 2rem;
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--ink3);
+  }
+  .nav-tab {
+    padding: 0.8rem 1.4rem;
+    color: rgba(255,255,255,0.5);
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover { color: rgba(255,255,255,0.85); }
+  .nav-tab.active { color: #fff; border-bottom-color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+
+  /* ── TAKE ATTENDANCE VIEW ── */
+  .controls-bar {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+    background: #fff;
+    padding: 1.2rem 1.5rem;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .ctrl-group { display: flex; flex-direction: column; gap: 0.3rem; }
+  .ctrl-group label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  .ctrl-group select, .ctrl-group input {
+    padding: 0.55rem 0.9rem;
+    border: 1.5px solid var(--paper3);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: border 0.2s;
+    min-width: 140px;
+  }
+  .ctrl-group select:focus, .ctrl-group input:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--ink2); color: #fff; }
+  .btn-primary:hover { background: var(--ink3); transform: translateY(-1px); }
+  .btn-danger { background: var(--accent); color: #fff; }
+  .btn-danger:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--border); }
+  .btn-outline:hover { background: var(--paper2); }
+
+  .btn-row {
+    display: flex; gap: 0.6rem; flex-wrap: wrap;
+    margin-bottom: 1rem;
+    align-items: center;
+  }
+
+  /* ── ATTENDANCE TABLE ── */
+  .attendance-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .attendance-card-header {
+    padding: 1rem 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: var(--paper);
+  }
+  .attendance-card-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.2rem;
+  }
+  .stats-row {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.8rem;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+  .stat-chip.present { background: var(--green-light); color: var(--green); }
+  .stat-chip.absent { background: var(--red-light); color: var(--accent); }
+  .stat-chip.late { background: var(--yellow-light); color: #b45309; }
+
+  .student-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0;
+  }
+  .student-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1.5rem;
+    border-bottom: 1px solid var(--paper2);
+    transition: background 0.15s;
+  }
+  .student-row:hover { background: var(--paper); }
+  .student-name {
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .student-avatar {
+    width: 32px; height: 32px;
+    background: var(--ink2);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    font-family: 'DM Mono', monospace;
+  }
+  .status-btns { display: flex; gap: 0.3rem; }
+  .status-btn {
+    padding: 0.25rem 0.65rem;
+    border-radius: 6px;
+    border: 1.5px solid transparent;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-family: 'Inter', sans-serif;
+  }
+  .status-btn.p { background: var(--green-light); color: var(--green); border-color: #a8d5b8; }
+  .status-btn.p.active { background: var(--green); color: #fff; border-color: var(--green); }
+  .status-btn.a { background: var(--red-light); color: var(--accent); border-color: #f5b8be; }
+  .status-btn.a.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .status-btn.l { background: var(--yellow-light); color: #b45309; border-color: #fcd34d; }
+  .status-btn.l.active { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+
+  /* ── SAVE TOAST ── */
+  #toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--ink2);
+    color: #fff;
+    padding: 0.8rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 0.3s;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-left: 3px solid var(--green);
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.error { border-left-color: var(--accent); }
+
+  /* ── ANALYTICS VIEW ── */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+  @media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+  }
+  .chart-card h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.05rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .chart-card h3 .icon { font-size: 1rem; }
+  .chart-wrap { position: relative; height: 240px; }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  @media (max-width: 900px) { .kpi-row { grid-template-columns: 1fr 1fr; } }
+
+  .kpi-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    padding: 1.2rem 1.5rem;
+  }
+  .kpi-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.4rem; }
+  .kpi-value { font-family: 'DM Serif Display', serif; font-size: 2rem; color: var(--ink); }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+  .table-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    grid-column: span 2;
+  }
+  @media (max-width: 900px) { .table-card { grid-column: span 1; } }
+
+  .table-card h3 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.05rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--paper);
+  }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 0.7rem 1.5rem;
+    text-align: left;
+    background: var(--paper);
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 0.7rem 1.5rem;
+    border-bottom: 1px solid var(--paper2);
+    font-size: 0.875rem;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--paper); }
+
+  .bar-inline {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .bar-track {
+    flex: 1;
+    height: 6px;
+    background: var(--paper2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .bar-fill.ok { background: var(--green); }
+
+  /* ── DOWNLOAD BAR ── */
+  .download-bar {
+    display: flex;
+    gap: 0.8rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .download-bar span { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+
+  /* ── EMPTY STATE ── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--ink); margin-bottom: 0.5rem; }
+
+  /* ── LOADING ── */
+  .loading { text-align: center; padding: 3rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── MANAGE TAB ── */
+  .manage-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+  @media (max-width: 800px) { .manage-layout { grid-template-columns: 1fr; } }
+
+  .class-list-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    position: sticky;
+    top: 80px;
+  }
+  .class-list-header {
+    padding: 1rem 1.2rem;
+    background: var(--ink2);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .class-list-header h3 { font-family: 'DM Serif Display', serif; font-size: 1rem; }
+  .class-item {
+    padding: 0.8rem 1.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    border-bottom: 1px solid var(--paper2);
+    transition: background 0.15s;
+  }
+  .class-item:hover { background: var(--paper); }
+  .class-item.active { background: var(--ink2); color: #fff; }
+  .class-item.active .class-item-count { background: rgba(255,255,255,0.15); color: #fff; }
+  .class-item-name { font-weight: 600; font-size: 0.9rem; }
+  .class-item-count {
+    background: var(--paper2);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.2rem 0.55rem;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+  }
+  .class-item-actions { display: flex; gap: 0.3rem; opacity: 0; transition: opacity 0.15s; }
+  .class-item:hover .class-item-actions { opacity: 1; }
+  .class-item.active .class-item-actions { opacity: 1; }
+  .icon-btn {
+    width: 26px; height: 26px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .icon-btn.edit { background: rgba(255,255,255,0.15); color: #fff; }
+  .icon-btn.edit:hover { background: rgba(255,255,255,0.3); }
+  .icon-btn.del { background: rgba(230,57,70,0.2); color: var(--accent); }
+  .icon-btn.del:hover { background: var(--accent); color: #fff; }
+
+  .add-class-form {
+    padding: 0.8rem 1.2rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 0.5rem;
+  }
+  .add-class-form input {
+    flex: 1;
+    padding: 0.45rem 0.7rem;
+    border: 1.5px solid var(--paper3);
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+  }
+  .add-class-form input:focus { outline: none; border-color: var(--accent); }
+
+  .student-mgmt-card {
+    background: #fff;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .student-mgmt-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .student-mgmt-header h3 { font-family: 'DM Serif Display', serif; font-size: 1.1rem; }
+
+  .student-mgmt-tools {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--paper);
+  }
+  .add-student-input {
+    flex: 1;
+    min-width: 200px;
+    padding: 0.5rem 0.9rem;
+    border: 1.5px solid var(--paper3);
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+  }
+  .add-student-input:focus { outline: none; border-color: var(--green); }
+
+  .student-mgmt-list { max-height: 420px; overflow-y: auto; }
+  .student-mgmt-item {
+    padding: 0.7rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--paper2);
+    transition: background 0.12s;
+  }
+  .student-mgmt-item:hover { background: var(--paper); }
+  .student-mgmt-item:last-child { border-bottom: none; }
+  .student-info { display: flex; align-items: center; gap: 0.7rem; }
+  .student-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    min-width: 24px;
+  }
+  .student-mgmt-name { font-size: 0.9rem; font-weight: 500; }
+  .student-actions { display: flex; gap: 0.3rem; opacity: 0; transition: opacity 0.15s; }
+  .student-mgmt-item:hover .student-actions { opacity: 1; }
+
+  .sicon-btn {
+    width: 28px; height: 28px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .sicon-btn.edit { background: var(--paper2); color: var(--ink); }
+  .sicon-btn.edit:hover { background: var(--ink2); color: #fff; }
+  .sicon-btn.del { background: var(--red-light); color: var(--accent); }
+  .sicon-btn.del:hover { background: var(--accent); color: #fff; }
+
+  /* Import modal */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(13,13,20,0.6);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: #fff;
+    border-radius: 14px;
+    padding: 1.8rem;
+    width: 90%;
+    max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    transform: scale(0.95); transition: transform 0.2s;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal h3 { font-family: 'DM Serif Display', serif; font-size: 1.2rem; margin-bottom: 0.5rem; }
+  .modal p { font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem; }
+  .modal textarea {
+    width: 100%; height: 160px;
+    border: 1.5px solid var(--paper3);
+    border-radius: 8px;
+    padding: 0.8rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    resize: vertical;
+    margin-bottom: 1rem;
+  }
+  .modal textarea:focus { outline: none; border-color: var(--accent); }
+  .modal-footer { display: flex; gap: 0.7rem; justify-content: flex-end; }
+
+  .no-class-selected {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+  }
+  .no-class-selected .icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+
+  /* Inline edit */
+  .inline-edit-input {
+    border: 1.5px solid var(--accent);
+    border-radius: 6px;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.9rem;
+    font-family: 'Inter', sans-serif;
+    width: 200px;
+  }
+  .inline-edit-input:focus { outline: none; }
+
+  /* ── AUTO-SAVE INDICATOR ── */
+  .autosave-dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+  .autosave-dot.saving { background: var(--accent2); }
+
+  /* ── HIDDEN (tab toggle) ── */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Attend<span>ify</span>
+  </div>
+  <div class="header-right">
+    <div id="live-clock">--:--:--</div>
+    <div id="current-period-badge">Period –</div>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('attendance')">📋 Take Attendance</div>
+  <div class="nav-tab" onclick="switchTab('analytics')">📊 Analytics</div>
+  <div class="nav-tab" onclick="switchTab('manage')">⚙️ Manage</div>
+</nav>
+
+<!-- ATTENDANCE TAB -->
+<div id="tab-attendance" class="container hidden">
+  <div class="controls-bar">
+    <div class="ctrl-group">
+      <label>Class / Section</label>
+      <select id="sel-class" onchange="loadAttendance()">
+        {% for cls in classes %}
+        <option value="{{ cls }}">{{ cls }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="ctrl-group">
+      <label>Date</label>
+      <input type="date" id="sel-date" value="{{ today }}" onchange="loadAttendance()">
+    </div>
+    <div class="ctrl-group">
+      <label>Period</label>
+      <select id="sel-period" onchange="loadAttendance()">
+        {% for p in periods %}
+        <option value="{{ p.period }}" {% if p.period == current_period %}selected{% endif %}>
+          {{ p.label }} ({{ p.start }}–{{ p.end }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="loadAttendance()">⟳ Refresh</button>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--muted)">
+      <div class="autosave-dot" id="autosave-dot"></div>
+      <span id="autosave-label">Auto-save on</span>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-success" onclick="markAll('present')">✓ All Present</button>
+    <button class="btn btn-danger" onclick="markAll('absent')">✗ All Absent</button>
+    <button class="btn btn-outline" onclick="markAll('late')">⏱ All Late</button>
+    <div style="margin-left:auto;display:flex;gap:0.5rem">
+      <button class="btn btn-outline" onclick="downloadCSV()">↓ CSV</button>
+      <button class="btn btn-primary" onclick="saveAttendance()">💾 Save Now</button>
+    </div>
+  </div>
+
+  <div class="attendance-card">
+    <div class="attendance-card-header">
+      <h2 id="att-title">Loading...</h2>
+      <div class="stats-row">
+        <div class="stat-chip present"><span id="cnt-p">0</span> Present</div>
+        <div class="stat-chip absent"><span id="cnt-a">0</span> Absent</div>
+        <div class="stat-chip late"><span id="cnt-l">0</span> Late</div>
+      </div>
+    </div>
+    <div id="student-list" class="loading"><span class="spin">⟳</span> Loading students...</div>
+  </div>
+</div>
+
+<!-- ANALYTICS TAB -->
+<div id="tab-analytics" class="container hidden">
+  <div class="download-bar">
+    <span>Export</span>
+    <button class="btn btn-primary" onclick="window.location='/download/excel'">↓ Master Excel</button>
+    <button class="btn btn-outline" onclick="loadAnalytics()">⟳ Refresh Data</button>
+    <button class="btn btn-outline" onclick="seedDemo()" style="font-size:0.75rem">🌱 Load Demo Data</button>
+  </div>
+
+  <div id="analytics-loading" class="loading"><span class="spin">⟳</span> Loading analytics...</div>
+  <div id="analytics-content" class="hidden">
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Records</div>
+        <div class="kpi-value" id="kpi-total">–</div>
+        <div class="kpi-sub">attendance entries</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Overall Absence Rate</div>
+        <div class="kpi-value" id="kpi-absence">–</div>
+        <div class="kpi-sub">across all classes</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Most Bunked Day</div>
+        <div class="kpi-value" id="kpi-day" style="font-size:1.3rem;padding-top:0.4rem">–</div>
+        <div class="kpi-sub">highest absences</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Most Bunked Period</div>
+        <div class="kpi-value" id="kpi-period" style="font-size:1.3rem;padding-top:0.4rem">–</div>
+        <div class="kpi-sub">highest absences</div>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="chart-card">
+        <h3><span class="icon">📅</span> Absences by Day of Week</h3>
+        <div class="chart-wrap"><canvas id="chart-day"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3><span class="icon">⏰</span> Absences by Period</h3>
+        <div class="chart-wrap"><canvas id="chart-period"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3><span class="icon">🏫</span> Absence Rate by Class</h3>
+        <div class="chart-wrap"><canvas id="chart-class"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <h3><span class="icon">📈</span> 7-Day Absence Trend</h3>
+        <div class="chart-wrap"><canvas id="chart-trend"></canvas></div>
+      </div>
+
+      <div class="table-card">
+        <h3>🚨 Top Absent Students</h3>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Student</th><th>Absence Rate</th></tr>
+          </thead>
+          <tbody id="top-students-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="analytics-empty" class="empty-state hidden">
+    <div class="icon">📭</div>
+    <h3>No attendance data yet</h3>
+    <p>Take some attendance first, or load demo data to see analytics.</p>
+    <button class="btn btn-primary" style="margin:1rem auto;display:flex" onclick="seedDemo()">🌱 Load Demo Data</button>
+  </div>
+</div>
+
+<!-- MANAGE TAB -->
+<div id="tab-manage" class="container hidden">
+  <div class="manage-layout">
+    <!-- Left: Class List -->
+    <div class="class-list-card">
+      <div class="class-list-header">
+        <h3>Classes</h3>
+        <span id="class-count-badge" style="font-size:0.75rem;opacity:0.7"></span>
+      </div>
+      <div id="class-list-body"></div>
+      <div class="add-class-form">
+        <input type="text" id="new-class-input" placeholder="New class name…" onkeydown="if(event.key==='Enter')addNewClass()">
+        <button class="btn btn-primary" onclick="addNewClass()" style="padding:0.45rem 0.9rem">＋</button>
+      </div>
+    </div>
+
+    <!-- Right: Student Management -->
+    <div id="student-mgmt-panel">
+      <div class="no-class-selected">
+        <div class="icon">👈</div>
+        <p>Select a class to manage its students</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- IMPORT MODAL -->
+<div class="modal-overlay" id="import-modal">
+  <div class="modal">
+    <h3>📥 Bulk Import Students</h3>
+    <p>Paste student names below — one name per line. Duplicates will be skipped.</p>
+    <textarea id="import-textarea" placeholder="Alice Johnson&#10;Bob Smith&#10;Carol White&#10;..."></textarea>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeImportModal()">Cancel</button>
+      <button class="btn btn-success" onclick="doImport()">Import Students</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">✓ Saved successfully</div>
+
+<script>
+let attendanceData = {};
+let charts = {};
+const PERIODS = {{ periods | tojson }};
+
+// ── CLOCK ──
+function updateClock() {
+  const now = new Date();
+  const hms = now.toTimeString().slice(0, 8);
+  document.getElementById('live-clock').textContent = hms;
+
+  const hm = now.toTimeString().slice(0, 5);
+  let currentP = null;
+  for (const p of PERIODS) {
+    if (hm >= p.start && hm < p.end) { currentP = p; break; }
+  }
+  document.getElementById('current-period-badge').textContent =
+    currentP ? `Period ${currentP.period}` : 'Off Hours';
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ── TABS ──
+
+// ── LOAD ATTENDANCE ──
+async function loadAttendance() {
+  const cls = document.getElementById('sel-class').value;
+  const date = document.getElementById('sel-date').value;
+  const period = document.getElementById('sel-period').value;
+  const list = document.getElementById('student-list');
+  list.innerHTML = '<div class="loading"><span class="spin">⟳</span> Loading...</div>';
+
+  const res = await fetch(`/api/attendance/load?class=${cls}&date=${date}&period=${period}`);
+  const data = await res.json();
+  attendanceData = data.students;
+
+  document.getElementById('att-title').textContent =
+    `${cls} — Period ${period} — ${date}`;
+
+  renderStudents();
+}
+
+function renderStudents() {
+  const list = document.getElementById('student-list');
+  const entries = Object.entries(attendanceData);
+  if (!entries.length) { list.innerHTML = '<div class="loading">No students found</div>'; return; }
+
+  list.innerHTML = '';
+  list.className = 'student-grid';
+
+  entries.forEach(([name, status]) => {
+    const initials = name.split(' ').map(w => w[0]).join('').slice(0, 2);
+    const row = document.createElement('div');
+    row.className = 'student-row';
+    row.innerHTML = `
+      <div class="student-name">
+        <div class="student-avatar">${initials}</div>
+        ${name}
+      </div>
+      <div class="status-btns">
+        <button class="status-btn p ${status==='present'?'active':''}" onclick="setStatus('${name}','present',this)">P</button>
+        <button class="status-btn a ${status==='absent'?'active':''}" onclick="setStatus('${name}','absent',this)">A</button>
+        <button class="status-btn l ${status==='late'?'active':''}" onclick="setStatus('${name}','late',this)">L</button>
+      </div>`;
+    list.appendChild(row);
+  });
+  updateStats();
+}
+
+function setStatus(name, status, btn) {
+  attendanceData[name] = status;
+  const btns = btn.closest('.status-btns').querySelectorAll('.status-btn');
+  btns.forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  updateStats();
+  // auto-save after 1.5s debounce
+  clearTimeout(window._saveTimer);
+  document.getElementById('autosave-dot').className = 'autosave-dot saving';
+  window._saveTimer = setTimeout(() => saveAttendance(true), 1500);
+}
+
+function markAll(status) {
+  Object.keys(attendanceData).forEach(k => attendanceData[k] = status);
+  renderStudents();
+  saveAttendance(true);
+}
+
+function updateStats() {
+  const vals = Object.values(attendanceData);
+  document.getElementById('cnt-p').textContent = vals.filter(v => v === 'present').length;
+  document.getElementById('cnt-a').textContent = vals.filter(v => v === 'absent').length;
+  document.getElementById('cnt-l').textContent = vals.filter(v => v === 'late').length;
+}
+
+async function saveAttendance(auto = false) {
+  const cls = document.getElementById('sel-class').value;
+  const date = document.getElementById('sel-date').value;
+  const period = parseInt(document.getElementById('sel-period').value);
+
+  const res = await fetch('/api/attendance/save', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ class: cls, date, period, records: attendanceData })
+  });
+  const data = await res.json();
+  document.getElementById('autosave-dot').className = 'autosave-dot';
+  showToast(auto ? '✓ Auto-saved to CSV & Excel' : '💾 Saved!', false);
+}
+
+function showToast(msg, error = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = error ? 'show error' : 'show';
+  setTimeout(() => t.className = '', 2500);
+}
+
+function downloadCSV() {
+  const cls = document.getElementById('sel-class').value;
+  const date = document.getElementById('sel-date').value;
+  window.location = `/download/csv?class=${encodeURIComponent(cls)}&date=${date}`;
+}
+
+// ── ANALYTICS ──
+let analyticsLoaded = false;
+
+async function loadAnalytics() {
+  document.getElementById('analytics-loading').classList.remove('hidden');
+  document.getElementById('analytics-content').classList.add('hidden');
+  document.getElementById('analytics-empty').classList.add('hidden');
+
+  const res = await fetch('/api/analytics');
+  const d = await res.json();
+
+  document.getElementById('analytics-loading').classList.add('hidden');
+
+  if (!d || !d.total_records) {
+    document.getElementById('analytics-empty').classList.remove('hidden');
+    return;
+  }
+
+  document.getElementById('analytics-content').classList.remove('hidden');
+
+  // KPIs
+  document.getElementById('kpi-total').textContent = d.total_records.toLocaleString();
+  document.getElementById('kpi-absence').textContent = d.overall_absence_rate + '%';
+
+  const byDay = d.by_day;
+  const topDay = Object.entries(byDay).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('kpi-day').textContent = topDay ? topDay[0].slice(0,3) : '–';
+
+  const byPer = d.by_period;
+  const topPer = Object.entries(byPer).sort((a,b) => b[1]-a[1])[0];
+  document.getElementById('kpi-period').textContent = topPer ? `P${topPer[0]}` : '–';
+
+  // Charts
+  const COLORS = {
+    red: 'rgba(230,57,70,0.8)',
+    redLight: 'rgba(230,57,70,0.15)',
+    ink: 'rgba(26,26,46,0.8)',
+    inkLight: 'rgba(26,26,46,0.1)',
+    green: 'rgba(45,106,79,0.8)',
+    orange: 'rgba(244,162,97,0.8)',
+  };
+
+  makeChart('chart-day', 'bar', Object.keys(byDay), Object.values(byDay), 'Absences', COLORS.red);
+  makeChart('chart-period',  'bar',
+    Object.keys(byPer).map(k => `P${k}`), Object.values(byPer), 'Absences', COLORS.ink);
+
+  const classes = Object.keys(d.by_class);
+  const rates = Object.values(d.by_class);
+  makeChart('chart-class', 'bar', classes, rates, 'Absence %', COLORS.orange);
+
+  // Trend line
+  const tLabels = d.trend.map(t => t.date.slice(5));
+  const tVals = d.trend.map(t => t.absent_pct);
+  makeChart('chart-trend', 'line', tLabels, tVals, 'Absence %', COLORS.red, true);
+
+  // Top students table
+  const tbody = document.getElementById('top-students-body');
+  tbody.innerHTML = '';
+  const sorted = Object.entries(d.top_absent_students).sort((a,b) => b[1]-a[1]);
+  sorted.forEach(([name, rate], i) => {
+    const ok = rate < 20;
+    tbody.innerHTML += `<tr>
+      <td style="color:var(--muted);font-family:'DM Mono',monospace">${i+1}</td>
+      <td>${name}</td>
+      <td>
+        <div class="bar-inline">
+          <div class="bar-track"><div class="bar-fill ${ok?'ok':''}" style="width:${Math.min(rate,100)}%"></div></div>
+          <span style="font-family:'DM Mono',monospace;font-size:0.8rem;min-width:40px">${rate}%</span>
+        </div>
+      </td>
+    </tr>`;
+  });
+}
+
+function makeChart(id, type, labels, data, label, color, fill = false) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id).getContext('2d');
+  charts[id] = new Chart(ctx, {
+    type,
+    data: {
+      labels,
+      datasets: [{
+        label,
+        data,
+        backgroundColor: fill ? color.replace('0.8','0.15') : color,
+        borderColor: color.replace('0.8','1').replace('0.15','1'),
+        borderWidth: type === 'line' ? 2 : 0,
+        borderRadius: type === 'bar' ? 6 : 0,
+        fill,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor: color,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y}` } }
+      },
+      scales: {
+        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font: { family: 'DM Mono', size: 11 } } },
+        x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } }
+      }
+    }
+  });
+}
+
+async function seedDemo() {
+  showToast('🌱 Seeding demo data...', false);
+  await fetch('/seed');
+  showToast('✓ Demo data loaded!', false);
+  await loadAnalytics();
+}
+
+// ── MANAGE ──
+let activeClass = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.getElementById(`tab-${tab}`).classList.remove('hidden');
+  // Highlight the clicked tab
+  const tabs = ['attendance','analytics','manage'];
+  const idx = tabs.indexOf(tab);
+  if (idx >= 0) document.querySelectorAll('.nav-tab')[idx].classList.add('active');
+  if (tab === 'analytics') loadAnalytics();
+  if (tab === 'manage') loadManage();
+}
+
+async function loadManage() {
+  const res = await fetch('/api/manage/classes');
+  const classes = await res.json();
+  renderClassList(classes);
+}
+
+function renderClassList(classes) {
+  document.getElementById('class-count-badge').textContent = `${classes.length} classes`;
+  const body = document.getElementById('class-list-body');
+  body.innerHTML = '';
+  if (!classes.length) {
+    body.innerHTML = '<div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:0.85rem">No classes yet. Add one below.</div>';
+    return;
+  }
+  classes.forEach(cls => {
+    const div = document.createElement('div');
+    div.className = 'class-item' + (activeClass === cls.name ? ' active' : '');
+    div.onclick = () => selectClass(cls.name);
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:0.6rem;flex:1;min-width:0">
+        <span class="class-item-name">${cls.name}</span>
+        <span class="class-item-count">${cls.count}</span>
+      </div>
+      <div class="class-item-actions">
+        <button class="icon-btn edit" title="Rename" onclick="event.stopPropagation();renameClass('${cls.name}')">✏️</button>
+        <button class="icon-btn del" title="Delete" onclick="event.stopPropagation();deleteClass('${cls.name}')">🗑</button>
+      </div>`;
+    body.appendChild(div);
+  });
+}
+
+async function selectClass(name) {
+  activeClass = name;
+  await loadManage();
+  await loadStudentPanel(name);
+}
+
+async function loadStudentPanel(cls) {
+  const res = await fetch(`/api/manage/class/${encodeURIComponent(cls)}/students`);
+  const students = await res.json();
+  renderStudentPanel(cls, students);
+}
+
+function renderStudentPanel(cls, students) {
+  const panel = document.getElementById('student-mgmt-panel');
+  panel.innerHTML = `
+    <div class="student-mgmt-card">
+      <div class="student-mgmt-header">
+        <h3>🏫 ${cls} <span style="font-size:0.8rem;color:var(--muted);font-family:'DM Mono',monospace">${students.length} students</span></h3>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-outline" style="font-size:0.78rem" onclick="openImportModal('${cls}')">📥 Bulk Import</button>
+        </div>
+      </div>
+      <div class="student-mgmt-tools">
+        <input class="add-student-input" id="new-student-input" placeholder="Add student name…"
+          onkeydown="if(event.key==='Enter')addStudent('${cls}')">
+        <button class="btn btn-success" onclick="addStudent('${cls}')">＋ Add</button>
+      </div>
+      <div class="student-mgmt-list" id="student-list-mgmt">
+        ${students.length === 0
+          ? '<div style="padding:2rem;text-align:center;color:var(--muted)">No students yet. Add one above.</div>'
+          : students.map((s, i) => `
+          <div class="student-mgmt-item" id="srow-${i}">
+            <div class="student-info">
+              <span class="student-num">${String(i+1).padStart(2,'0')}</span>
+              <span class="student-mgmt-name" id="sname-${i}">${s}</span>
+            </div>
+            <div class="student-actions">
+              <button class="sicon-btn edit" title="Rename" onclick="startRenameStudent('${cls}','${s}',${i})">✏️</button>
+              <button class="sicon-btn del" title="Remove" onclick="removeStudent('${cls}','${s}')">🗑</button>
+            </div>
+          </div>`).join('')
+        }
+      </div>
+    </div>`;
+  setTimeout(() => document.getElementById('new-student-input')?.focus(), 50);
+}
+
+async function addNewClass() {
+  const input = document.getElementById('new-class-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const res = await fetch('/api/manage/class', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  const d = await res.json();
+  if (!d.success) { showToast('⚠ ' + d.error, true); return; }
+  input.value = '';
+  showToast(`✓ Class "${name}" created`);
+  await refreshAttendanceDropdown();
+  await selectClass(name);
+}
+
+async function deleteClass(name) {
+  if (!confirm(`Delete class "${name}"? This won't delete attendance records.`)) return;
+  await fetch(`/api/manage/class/${encodeURIComponent(name)}`, {method: 'DELETE'});
+  if (activeClass === name) {
+    activeClass = null;
+    document.getElementById('student-mgmt-panel').innerHTML =
+      '<div class="no-class-selected"><div class="icon">👈</div><p>Select a class to manage its students</p></div>';
+  }
+  showToast(`✓ Class deleted`);
+  await refreshAttendanceDropdown();
+  await loadManage();
+}
+
+async function renameClass(old) {
+  const newName = prompt(`Rename class "${old}" to:`, old);
+  if (!newName || newName.trim() === old) return;
+  const res = await fetch(`/api/manage/class/${encodeURIComponent(old)}/rename`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name: newName.trim()})
+  });
+  const d = await res.json();
+  if (!d.success) { showToast('⚠ ' + d.error, true); return; }
+  if (activeClass === old) activeClass = newName.trim();
+  showToast(`✓ Renamed to "${newName.trim()}"`);
+  await refreshAttendanceDropdown();
+  await loadManage();
+  if (activeClass) await loadStudentPanel(activeClass);
+}
+
+async function addStudent(cls) {
+  const input = document.getElementById('new-student-input');
+  const name = input.value.trim();
+  if (!name) return;
+  const res = await fetch(`/api/manage/class/${encodeURIComponent(cls)}/student`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  const d = await res.json();
+  if (!d.success) { showToast('⚠ ' + d.error, true); return; }
+  input.value = '';
+  showToast(`✓ Added "${name}"`);
+  await loadStudentPanel(cls);
+  await loadManage();
+  input.focus();
+}
+
+async function removeStudent(cls, name) {
+  if (!confirm(`Remove "${name}" from ${cls}?`)) return;
+  await fetch(`/api/manage/class/${encodeURIComponent(cls)}/student`, {
+    method: 'DELETE', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({name})
+  });
+  showToast(`✓ Removed "${name}"`);
+  await loadStudentPanel(cls);
+  await loadManage();
+}
+
+function startRenameStudent(cls, oldName, idx) {
+  const nameEl = document.getElementById(`sname-${idx}`);
+  const row = document.getElementById(`srow-${idx}`);
+  const input = document.createElement('input');
+  input.className = 'inline-edit-input';
+  input.value = oldName;
+  nameEl.replaceWith(input);
+  input.focus();
+  input.select();
+
+  async function commitRename() {
+    const newName = input.value.trim();
+    if (!newName || newName === oldName) {
+      input.replaceWith(nameEl);
+      return;
+    }
+    const res = await fetch(`/api/manage/class/${encodeURIComponent(cls)}/student/rename`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({old_name: oldName, new_name: newName})
+    });
+    const d = await res.json();
+    if (!d.success) { showToast('⚠ ' + d.error, true); input.replaceWith(nameEl); return; }
+    showToast(`✓ Renamed to "${newName}"`);
+    await loadStudentPanel(cls);
+    await loadManage();
+  }
+  input.onblur = commitRename;
+  input.onkeydown = e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.replaceWith(nameEl); } };
+}
+
+// Import modal
+let importTarget = null;
+function openImportModal(cls) {
+  importTarget = cls;
+  document.getElementById('import-textarea').value = '';
+  document.getElementById('import-modal').classList.add('open');
+}
+function closeImportModal() {
+  document.getElementById('import-modal').classList.remove('open');
+  importTarget = null;
+}
+async function doImport() {
+  const text = document.getElementById('import-textarea').value;
+  if (!text.trim() || !importTarget) return;
+  const res = await fetch(`/api/manage/class/${encodeURIComponent(importTarget)}/import`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({text})
+  });
+  const d = await res.json();
+  if (!d.success) { showToast('⚠ ' + d.error, true); return; }
+  closeImportModal();
+  showToast(`✓ Imported ${d.added} students (${d.skipped} skipped)`);
+  await loadStudentPanel(importTarget);
+  await loadManage();
+}
+document.getElementById('import-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('import-modal')) closeImportModal();
+});
+
+// Refresh attendance dropdown when classes change
+async function refreshAttendanceDropdown() {
+  const res = await fetch('/api/manage/classes');
+  const classes = await res.json();
+  const sel = document.getElementById('sel-class');
+  const current = sel.value;
+  sel.innerHTML = classes.map(c => `<option value="${c.name}" ${c.name===current?'selected':''}>${c.name}</option>`).join('');
+}
+
+// ── INIT ──
+function initApp() {
+  // Show attendance tab by default
+  document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+  document.getElementById('tab-attendance').classList.remove('hidden');
+  document.querySelectorAll('.nav-tab')[0].classList.add('active');
+  loadAttendance();
+}
+initApp();
+</script>
+</body>
+</html>

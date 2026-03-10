@@ -1,0 +1,55 @@
+{
+  "CS-A": [
+    "Alice Johnson",
+    "Bob Smith",
+    "Carol White",
+    "David Lee",
+    "Emma Davis",
+    "Frank Miller",
+    "Grace Wilson",
+    "Henry Moore",
+    "Iris Taylor",
+    "Jack Brown"
+  ],
+  "CS-B": [
+    "Karen Anderson",
+    "Liam Thomas",
+    "Mia Jackson",
+    "Noah Martin",
+    "Olivia Garcia",
+    "Paul Martinez",
+    "Quinn Robinson",
+    "Rachel Clark",
+    "Sam Rodriguez",
+    "Tina Lewis"
+  ],
+  "ME-A": [
+    "Uma Hall",
+    "Victor Allen",
+    "Wendy Young",
+    "Xander King",
+    "Yara Wright",
+    "Zoe Scott",
+    "Aaron Green",
+    "Bella Adams",
+    "Carl Baker",
+    "Diana Nelson"
+  ],
+  "ME-B": [
+    "Ethan Carter",
+    "Fiona Mitchell",
+    "George Perez",
+    "Hannah Roberts",
+    "Ian Turner",
+    "Julia Phillips",
+    "Kevin Campbell",
+    "Laura Parker",
+    "Mike Evans",
+    "Nina Edwards"
+  ],
+  "CSBS": [
+    "Shubh Mishra",
+    "Sarvan Banjara",
+    "Kartikey Sharma"
+  ]
+}
